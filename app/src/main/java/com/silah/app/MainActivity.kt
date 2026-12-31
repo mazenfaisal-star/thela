@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         Notifier.ensureChannel(this)
         AlarmScheduler.scheduleNext(this)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF95E8BE), background = androidx.compose.ui.graphics.Color(0xFF101D24), surface = androidx.compose.ui.graphics.Color(0xFF101D24))) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     var wakePhoto by remember { mutableStateOf(intent.getBooleanExtra("wake_photo", false)) }
                     Surface(Modifier.fillMaxSize()) {
@@ -62,82 +62,44 @@ class MainActivity : ComponentActivity() {
 fun SilahScreen() {
     val ctx = LocalContext.current
     var now by remember { mutableStateOf(Date()) }
+    var tab by remember { mutableStateOf("home") }
+    var wakeSettings by remember { mutableStateOf(false) }
+    var captureKey by remember { mutableStateOf<String?>(null) }
+    var captureDate by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
-
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
+            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
-
-    val am = remember { ctx.getSystemService(AlarmManager::class.java) }
-    val canExact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
-
-    val dk = Store.dateKey(now)
-    val prayers = PrayerRepository.today(now)
-    val next = PrayerRepository.next(now)
-    val streak = Store.streak(ctx, now)
-    val fmt = remember { SimpleDateFormat("hh:mm a", Locale("ar")) }
-
-    val secs = ((next.time.time - now.time) / 1000).coerceAtLeast(0)
-    val countdown = "%02d:%02d:%02d".format(secs / 3600, (secs % 3600) / 60, secs % 60)
-
-    var wakeSettings by remember { mutableStateOf(false) }
-    if (wakeSettings) {
-        WakeSettings(onBack = { wakeSettings = false })
-        return
-    }
-    var captureKey by remember { mutableStateOf<String?>(null) }
     val selected = captureKey
     if (selected != null) {
+        androidx.activity.compose.BackHandler { captureKey = null }
         PrayerCameraScreen(onCancel = { captureKey = null }, onCaptured = {
-            Store.markPrayed(ctx, selected, dk)
+            Store.markPrayed(ctx, selected, captureDate)
             captureKey = null
             now = Date()
         })
         return
     }
-
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(24.dp))
-        Text("صلة", fontSize = 36.sp)
-        Text("🔥 Streak: $streak يوم", fontSize = 18.sp)
-        Spacer(Modifier.height(16.dp))
-        Text("الصلاة الجاية: ${next.name}", fontSize = 20.sp)
-        Text(countdown, fontSize = 48.sp)
-
-        if (!canExact) {
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = {
-                ctx.startActivity(
-                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
-                )
-            }) { Text("فعّل التنبيهات الدقيقة") }
-        }
-
-        TextButton(onClick = { wakeSettings = true }) { Text("منبه الاستيقاظ") }
-        Spacer(Modifier.height(16.dp))
-        prayers.forEach { p ->
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(p.name, fontSize = 18.sp)
-                Text(fmt.format(p.time), fontSize = 18.sp)
-                if (p.isPrayer) {
-                    when {
-                        Store.isPrayed(ctx, p.key, dk) -> Text("✅", fontSize = 18.sp)
-                        now.after(p.time) -> Button(onClick = {
-                            captureKey = p.key
-                        }) { Text("صليت") }
-                        else -> Text("⏳", fontSize = 18.sp)
-                    }
-                } else Spacer(Modifier.width(48.dp))
-            }
-            HorizontalDivider()
-        }
+    if (wakeSettings) {
+        WakeSettings(onBack = { wakeSettings = false })
+        return
     }
+    val am = remember { ctx.getSystemService(AlarmManager::class.java) }
+    val canExact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+    SilahDashboard(
+        now = now, tab = tab, onTab = { tab = it },
+        canExact = canExact,
+        onPrayer = { key -> captureDate = Store.dateKey(now); captureKey = key },
+        onWake = { wakeSettings = true },
+        onExact = {
+            if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
+            )
+        }
+    )
 }

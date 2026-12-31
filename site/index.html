@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b25"><title>صلة</title><link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b25;color:#eef5f1;font-family:system-ui,Tahoma,sans-serif;min-height:100vh}main{max-width:680px;margin:auto;padding:24px 18px 40px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}.brand{display:flex;gap:12px;align-items:center;font-size:30px;font-weight:800}.mark{width:42px;height:42px;display:grid;place-items:center;background:#1e393a;border:1px solid #3b6660;border-radius:14px;color:#93e4c0}small,.muted{color:#adc0c2}.pill{font-size:13px;border:1px solid #365056;padding:7px 12px;border-radius:30px}.hero{position:relative;overflow:hidden;border-radius:26px;padding:26px;background:linear-gradient(135deg,#235b50,#183737 65%,#162b32);border:1px solid #397265}.hero{background-image:url(mosque.svg),linear-gradient(135deg,#235b50,#183737 65%,#162b32);background-repeat:no-repeat;background-position:left 12px bottom 9px,center;background-size:36% auto,cover;padding-left:39%}.hero h1{font-size:25px;margin:8px 0}.timer{font-size:clamp(40px,11vw,66px);font-weight:700;letter-spacing:1px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#a5f2ca}.section{margin-top:26px}h2{font-size:19px;margin:0 0 12px}.card{border:1px solid #30424b;background:#182630;border-radius:20px;overflow:hidden}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px;border-bottom:1px solid #30424b}.row:last-child{border:0}.prayer{font-weight:700}.time{direction:ltr;color:#b6c7ca;font-size:14px}.action{border:0;border-radius:12px;background:#a3edc5;color:#15392a;padding:9px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.action:disabled{opacity:.45;cursor:default}.done{color:#a3edc5;font-size:14px}.stats{display:flex;justify-content:space-between;align-items:center;padding:18px}.number{font-size:32px;font-weight:800;color:#a3edc5}footer{margin-top:22px;color:#a9b9bd;font-size:12px;line-height:1.8}.reset{background:none;color:#adc0c2;border:0;text-decoration:underline;cursor:pointer;font:inherit}.error{color:#ffd29a}button:focus-visible{outline:2px solid white;outline-offset:3px}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><span class="mark" aria-hidden="true">✧</span>صلة</div><span class="pill">القاهرة</span></header>
+<section class="hero"><small id="date"></small><h1 id="next">الصلاة الجاية</h1><div class="timer" id="timer">--:--:--</div><div class="muted">اعمل Save وجهّز نفسك للصلاة</div></section>
+<section class="section"><h2>مواعيد اليوم</h2><div class="card" id="prayers"></div></section>
+<section class="section"><h2>الـ Streak</h2><div class="card stats"><div><strong>أيام متتالية</strong><br><small>بعد إكمال الصلوات الخمس</small></div><div class="number" id="streak">0</div></div></section>
+<footer>الحساب بالطريقة المصرية للقاهرة باستخدام Adhan. التسجيل يدوي ويُحفظ في متصفحك. النسخة دي لا تعرض إشعارات في الخلفية أو شاشة فوق الألعاب. راجع المواعيد مع مصدر محلي.<br><button class="reset" id="reset">مسح سجل الصلاة</button></footer>
+<p class="error" id="error" role="alert"></p>
+</main>
+<script src="adhan.js"></script>
+<script>
+const names={fajr:"الفجر",sunrise:"الشروق",dhuhr:"الظهر",asr:"العصر",maghrib:"المغرب",isha:"العشاء"};
+const keys=["fajr","dhuhr","asr","maghrib","isha"];
+const zone="Africa/Cairo", storage="silah-prayers-v1";
+const parts=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"});
+function calendar(d){const p=Object.fromEntries(parts.formatToParts(d).map(x=>[x.type,x.value]));return [Number(p.year),Number(p.month),Number(p.day)]}
+function key(d){return calendar(d).map(n=>String(n).padStart(2,"0")).join("-")}
+function dayAt(d,offset=0){const [y,m,n]=calendar(d);return new Date(y,m-1,n+offset,12)}
+function localKey(d){return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-")}
+let records={};try{records=JSON.parse(localStorage.getItem(storage)||"{}")||{}}catch(e){}
+function save(){try{localStorage.setItem(storage,JSON.stringify(records))}catch(e){document.getElementById("error").textContent="المتصفح مش سامح بحفظ السجل محليًا."}}
+function times(d){return new adhan.PrayerTimes(new adhan.Coordinates(30.0444,31.2357),d,adhan.CalculationMethod.Egyptian())}
+const fmt=new Intl.DateTimeFormat("ar-EG",{timeZone:zone,hour:"2-digit",minute:"2-digit"});
+const dateFmt=new Intl.DateTimeFormat("ar-EG",{timeZone:zone,weekday:"long",day:"numeric",month:"long"});
+function complete(k){return keys.every(p=>records[k+":"+p])}
+function streak(now){let count=0,offset=0;if(complete(key(now))){count++;offset=-1}else offset=-1;for(let i=0;i<36600;i++,offset--){if(!complete(localKey(dayAt(now,offset))))break;count++}return count}
+let lastDay="";
+function render(){
+if(!window.adhan){document.getElementById("error").textContent="تعذر تحميل مكتبة المواعيد.";return}
+const now=new Date(),dk=key(now),t=times(dayAt(now));
+if(!Number.isFinite(t.fajr.getTime())){document.getElementById("error").textContent="تعذر حساب المواعيد.";return}
+document.getElementById("date").textContent=dateFmt.format(now);
+let next=keys.find(p=>t[p]>now),nt=next?t[next]:times(dayAt(now,1)).fajr;if(!next)next="fajr";
+document.getElementById("next").textContent="الصلاة الجاية: "+names[next];
+let sec=Math.max(0,Math.floor((nt-now)/1000));document.getElementById("timer").textContent=[Math.floor(sec/3600),Math.floor(sec%3600/60),sec%60].map(x=>String(x).padStart(2,"0")).join(":");
+document.getElementById("streak").textContent=streak(now).toLocaleString("ar-EG");
+const signature=dk+keys.map(p=>Number(now>=t[p])+Number(!!records[dk+":"+p])).join(",");
+if(signature===lastDay)return;lastDay=signature;
+const list=document.getElementById("prayers");list.replaceChildren();
+for(const p of Object.keys(names)){
+const row=document.createElement("div");row.className="row";
+const title=document.createElement("span");title.className="prayer";title.textContent=names[p];
+const time=document.createElement("span");time.className="time";time.textContent=fmt.format(t[p]);row.append(title,time);
+if(p!=="sunrise"){
+if(records[dk+":"+p]){const done=document.createElement("span");done.className="done";done.textContent="✓ تم";row.append(done)}
+else {const b=document.createElement("button");b.className="action";b.textContent="صليت";b.disabled=now<t[p];b.onclick=()=>{records[dk+":"+p]=true;save();lastDay="";render()};row.append(b)}
+}
+list.append(row)}
+}
+document.getElementById("reset").onclick=()=>{if(confirm("تمسح سجل الصلاة من المتصفح؟")){records={};save();lastDay="";render()}};
+try{render();setInterval(render,1000)}catch(e){document.getElementById("error").textContent="تعذر تشغيل المواعيد."}
+</script>
+</body></html>

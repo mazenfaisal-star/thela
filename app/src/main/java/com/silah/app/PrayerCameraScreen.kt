@@ -16,6 +16,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -70,7 +76,13 @@ fun PrayerCameraScreen(onCancel: () -> Unit, onCaptured: () -> Unit, wakePhoto: 
         }
     }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (wakePhoto) "صورة الاستيقاظ" else "إثبات الصلاة", style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).background(Panel, RoundedCornerShape(14.dp)), contentAlignment=Alignment.Center) {
+                SilahGlyph("camera", Mint, Modifier.size(25.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(if (wakePhoto) "صورة الاستيقاظ" else "إثبات الصلاة", color=Paper, fontSize=24.sp, fontWeight=FontWeight.Bold)
+        }
         Text(if (wakePhoto) "صوّر أي شيء لإيقاف المنبه. الصورة لا تُحفظ ولا تُرسل." else "صوّر سجادة الصلاة أو شيئًا متعلقًا بالوضوء. الصورة لا تُحفظ ولا تُرسل.")
         if (labels != null) {
             Text("وصف الصورة: " + (labels!!.joinToString("، ").ifEmpty { "لم يتعرف النموذج على عناصر واضحة" }))
@@ -82,7 +94,7 @@ fun PrayerCameraScreen(onCancel: () -> Unit, onCaptured: () -> Unit, wakePhoto: 
         } else {
             AndroidView(
                 factory = { PreviewView(it).also { v -> previewView = v } },
-                modifier = Modifier.fillMaxWidth().weight(1f)
+                modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(22.dp))
             )
             Button(enabled = capture != null && !busy, onClick = {
                 val shot = capture ?: return@Button

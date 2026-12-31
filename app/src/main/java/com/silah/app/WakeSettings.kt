@@ -11,6 +11,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
@@ -31,7 +36,13 @@ fun WakeSettings(onBack: () -> Unit) {
     }
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("منبه الاستيقاظ", style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).background(Panel, RoundedCornerShape(14.dp)), contentAlignment=Alignment.Center) {
+                SilahGlyph("alarm", Gold, Modifier.size(25.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text("منبّه الاستيقاظ", color=Paper, fontSize=24.sp, fontWeight=FontWeight.Bold)
+        }
         Text(if (at > 0) "موعد المنبه: " + DateFormat.getDateTimeInstance().format(Date(at)) else "المنبه غير مجدول")
         Button(onClick = {
             val cal = Calendar.getInstance()
