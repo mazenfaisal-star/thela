@@ -32,7 +32,7 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
     var autoUpdate by remember { mutableStateOf(UpdateChecker.automatic(ctx)) }
     fun reschedule() { AlarmScheduler.scheduleNext(ctx) }
     Text("الإعدادات", color=Paper, fontSize=28.sp, fontWeight=FontWeight.ExtraBold)
-    SettingsTile("brand", "معاينة شاشة الدخول", "تصميم فقط", onLoginPreview)
+    SettingsTile("brand", "الحساب وتسجيل الدخول", "تسجيل الدخول أو إنشاء حساب", onLoginPreview)
     SettingsTile("location", "الموقع والمواعيد", PlaceStore.current(ctx).name, onLocation)
     Text("حساب الصلاة", color=Mint, fontWeight=FontWeight.Bold, fontSize=18.sp)
     Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(18.dp)).padding(16.dp),
