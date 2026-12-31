@@ -117,7 +117,7 @@ fun SilahScreen() {
     var intro by remember { mutableStateOf(!PlaceStore.introSeen(ctx)) }
     var wakeSettings by remember { mutableStateOf(false) }
     var locationSettings by remember { mutableStateOf(false) }
-    var loginPreview by remember { mutableStateOf(false) }
+    var loginPreview by remember { mutableStateOf(true) }
     var captureKey by remember { mutableStateOf<String?>(null) }
     var captureDate by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
@@ -141,7 +141,7 @@ fun SilahScreen() {
         return
     }
     if (loginPreview) {
-        LoginDesignPreview(onBack={loginPreview=false})
+        LoginDesignPreview(onAuthenticated={loginPreview=false})
         return
     }
     if (locationSettings) {
