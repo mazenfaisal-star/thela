@@ -44,7 +44,11 @@ fun PrayerCameraScreen(onCancel: () -> Unit, onCaptured: () -> Unit, wakePhoto: 
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    val labeler = remember { ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS) }
+    val labeler = remember {
+        ImageLabeling.getClient(ImageLabelerOptions.Builder()
+            .setConfidenceThreshold(0.65f)
+            .build())
+    }
     var labels by remember { mutableStateOf<List<String>?>(null) }
     DisposableEffect(labeler) { onDispose { labeler.close() } }
     BackHandler(onBack = onCancel)
@@ -86,7 +90,7 @@ fun PrayerCameraScreen(onCancel: () -> Unit, onCaptured: () -> Unit, wakePhoto: 
         Text(if (wakePhoto) "صوّر أي شيء لإيقاف المنبه. الصورة لا تُحفظ ولا تُرسل." else "صوّر سجادة الصلاة أو شيئًا متعلقًا بالوضوء. الصورة لا تُحفظ ولا تُرسل.")
         if (labels != null) {
             Text("وصف الصورة: " + (labels!!.joinToString("، ").ifEmpty { "لم يتعرف النموذج على عناصر واضحة" }))
-            Text("راجع وصف الصورة قبل تأكيد الصلاة.")
+            Text("الوصف تقريبي ولا يثبت أداء الصلاة. راجعه قبل التأكيد.")
             Button(onClick = onCaptured) { Text("تأكيد صليت") }
             TextButton(onClick = { labels = null }) { Text("إعادة التصوير") }
         } else if (!granted) {
@@ -99,6 +103,7 @@ fun PrayerCameraScreen(onCancel: () -> Unit, onCaptured: () -> Unit, wakePhoto: 
             Button(enabled = capture != null && !busy, onClick = {
                 val shot = capture ?: return@Button
                 busy = true
+                error = null
                 shot.takePicture(ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageCapturedCallback() {
                     override fun onCaptureSuccess(image: ImageProxy) {
                         if (wakePhoto) {
@@ -120,7 +125,7 @@ fun PrayerCameraScreen(onCancel: () -> Unit, onCaptured: () -> Unit, wakePhoto: 
                         val input = InputImage.fromBitmap(bitmap, rotation)
                         labeler.process(input)
                             .addOnSuccessListener { result ->
-                                labels = result.take(3).map { it.text }
+                                labels = result.sortedByDescending { it.confidence }.take(3).map { "${it.text} (${(it.confidence * 100).toInt()}%)" }
                             }
                             .addOnFailureListener {
                                 error = "تعذر فحص الصورة. حاول مرة أخرى"
