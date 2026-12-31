@@ -15,7 +15,14 @@ class AlarmReceiver : BroadcastReceiver() {
 
         when (type) {
             "PRE" -> Notifier.show(c, id, Messages.pre(name))
-            "AT" -> Notifier.show(c, id, Messages.at(name))
+            "AT" -> {
+                val power = c.getSystemService(android.os.PowerManager::class.java)
+                val playSound = WakeAlarm.prayerSoundEnabled(c) && !power.isInteractive &&
+                    !Store.isPrayed(c, key, dk)
+                if (!playSound || !WakeAlarm.startPrayerSound(c, name)) {
+                    Notifier.show(c, id, Messages.at(name))
+                }
+            }
             "LATE" -> if (PlaceStore.late(c) && !Store.isPrayed(c, key, dk)) Notifier.show(c, id, Messages.late(name))
         }
         AlarmScheduler.scheduleNext(c) // جدول الحدث اللي بعده
