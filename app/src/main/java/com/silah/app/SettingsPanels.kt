@@ -30,6 +30,7 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
     var menu by remember { mutableStateOf(false) }
     var privacy by remember { mutableStateOf(false) }
     var terms by remember { mutableStateOf(false) }
+    var inAppReminder by remember { mutableStateOf(InAppReminder.enabled(ctx)) }
     var autoUpdate by remember { mutableStateOf(UpdateChecker.automatic(ctx)) }
     fun reschedule() { AlarmScheduler.scheduleNext(ctx) }
     Text("الإعدادات", color=Paper, fontSize=28.sp, fontWeight=FontWeight.ExtraBold)
@@ -74,6 +75,10 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
     Text("الإشعارات", color=Mint, fontWeight=FontWeight.Bold, fontSize=18.sp)
     Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(18.dp)).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        SettingSwitch("تذكير داخل التطبيق", inAppReminder) {
+            inAppReminder=it; InAppReminder.setEnabled(ctx,it)
+        }
+        Text("يظهر تذكير قابل للإغلاق أثناء فتح صلة فقط.", color=Muted, fontSize=12.sp)
         SettingSwitch("تذكيرات الصلاة", notifications) {
             notifications=it; PlaceStore.setNotifications(ctx,it); reschedule()
         }
