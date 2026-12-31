@@ -1,7 +1,6 @@
-# تجربة صلة عبر GitHub
-1. أنشئ مستودعًا على GitHub وارفع محتويات هذا المجلد، بما فيها مجلد .github، إلى جذر المستودع.
-2. افتح Actions ثم Build Android APK. يبدأ البناء عند رفع الملفات، ويمكن تشغيله يدويًا عبر Run workflow.
-3. بعد نجاح البناء افتح التشغيل ثم Artifacts وحمّل silah-debug-apk.
-4. فك ضغط ملف التنزيل لتجد app-debug.apk. انقله إلى هاتف Android وثبّته للتجربة.
-إذا فشل البناء افتح خطوة Build debug APK وشارك رسالة الخطأ لإصلاحها.
-لم يتم التحقق من نجاح البناء على GitHub بعد.
+# تحميل صلة
+رابط نسخة Android التجريبية:
+https://github.com/mazenfaisal-star/thela/releases/download/v0.6.0/Silah.apk
+
+لبناء المشروع محليًا، افتح المجلد في Android Studio وانتظر Gradle Sync.
+يمكن تنزيل نتائج البناء والاختبارات من Actions.

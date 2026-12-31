@@ -72,7 +72,7 @@ class WakeService : Service() {
             Intent(this, WakeService::class.java).setAction("STOP"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, "wake")
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_stat_silah)
             .setContentTitle("صلة — وقت الاستيقاظ")
             .setContentText("اضغط لإيقاف المنبه")
             .setContentIntent(open).setOngoing(true)

@@ -74,6 +74,10 @@ fun SilahGlyph(name: String, tint: Color = Mint, modifier: Modifier = Modifier.s
                     line(19f,4f,19f,9f); line(16.5f,6.5f,21.5f,6.5f)
                 }
                 "flame" -> outline(pathOf { moveTo(12f,2f); cubicTo(14f,8f,20f,10f,19f,16f); cubicTo(18f,23f,6f,23f,5f,16f); cubicTo(4f,12f,8f,9f,9f,7f); cubicTo(9f,12f,12f,10f,12f,2f); close() })
+                "location" -> {
+                    outline(pathOf { moveTo(12f,22f); cubicTo(9f,17f,4f,13f,4f,9f); cubicTo(4f,0f,20f,0f,20f,9f); cubicTo(20f,13f,15f,17f,12f,22f); close() })
+                    drawCircle(tint, 3f, Offset(12f,9f), style=stroke)
+                }
                 "camera" -> {
                     outline(pathOf { moveTo(3f,8f); lineTo(8f,8f); lineTo(10f,5f); lineTo(15f,5f); lineTo(17f,8f); lineTo(21f,8f); lineTo(21f,20f); lineTo(3f,20f); close() })
                     drawCircle(tint, 4f, Offset(12f,14f), style=stroke)

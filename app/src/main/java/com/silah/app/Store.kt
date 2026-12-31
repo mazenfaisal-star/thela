@@ -1,40 +1,34 @@
 package com.silah.app
 
 import android.content.Context
-import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
-/** تخزين محلي بسيط: إيه الصلوات اللي اتصلّت + حساب الـ Streak. كله على الجهاز. */
 object Store {
-    private fun sp(c: Context) = c.getSharedPreferences("silah", Context.MODE_PRIVATE)
-
-    fun dateKey(d: Date): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(d)
-
+    private fun prefs(c: Context) = c.getSharedPreferences("silah", Context.MODE_PRIVATE)
     fun markPrayed(c: Context, key: String, date: String) {
-        val s = sp(c)
-        val set = (s.getStringSet("prayed", emptySet()) ?: emptySet()).toMutableSet()
+        val p = prefs(c)
+        val set = (p.getStringSet("prayed", emptySet()) ?: emptySet()).toMutableSet()
         set.add("$date:$key")
-        s.edit().putStringSet("prayed", set).apply()
+        p.edit().putStringSet("prayed", set).apply()
+        AlarmScheduler.scheduleNext(c)
     }
-
-    fun isPrayed(c: Context, key: String, date: String): Boolean =
-        (sp(c).getStringSet("prayed", emptySet()) ?: emptySet()).contains("$date:$key")
-
-    private fun dayComplete(c: Context, date: String) =
-        PrayerRepository.keys.all { isPrayed(c, it, date) }
-
-    /** عدد الأيام المتتالية اللي اتصلّت فيها الخمس صلوات (اليوم يتحسب لو خلص). */
+    fun unmarkPrayed(c: Context, key: String, date: String) {
+        val p = prefs(c)
+        val set = (p.getStringSet("prayed", emptySet()) ?: emptySet()).toMutableSet()
+        set.remove("$date:$key")
+        p.edit().putStringSet("prayed", set).apply()
+        AlarmScheduler.scheduleNext(c)
+    }
+    fun isPrayed(c: Context, key: String, date: String) =
+        (prefs(c).getStringSet("prayed", emptySet()) ?: emptySet()).contains("$date:$key")
+    private fun complete(c: Context, day: String) = PrayerEngine.keys.all { isPrayed(c, it, day) }
     fun streak(c: Context, now: Date = Date()): Int {
-        val cal = Calendar.getInstance().apply { time = now }
+        val today = PrayerRepository.localDate(c, now)
         var count = 0
-        if (dayComplete(c, dateKey(cal.time))) count++
-        cal.add(Calendar.DAY_OF_YEAR, -1)
-        while (dayComplete(c, dateKey(cal.time))) {
-            count++
-            cal.add(Calendar.DAY_OF_YEAR, -1)
-        }
+        var day = today
+        if (complete(c, day.toString())) { count++; day = day.minusDays(1) }
+        else day = day.minusDays(1)
+        while (complete(c, day.toString())) { count++; day = day.minusDays(1) }
         return count
     }
 }

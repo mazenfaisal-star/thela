@@ -34,7 +34,7 @@ object Notifier {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n = NotificationCompat.Builder(c, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_stat_silah)
             .setContentTitle("صلة")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

@@ -25,6 +25,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
+import java.time.format.DateTimeFormatter
 
 private val prayerColors = mapOf(
     "fajr" to Color(0xFF99B8F5), "sunrise" to Color(0xFFF4CB84),
@@ -35,7 +37,7 @@ private val tabs = listOf(Triple("home","الرئيسية","home"), Triple("prog
 
 @Composable
 fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Boolean,
-                   onPrayer: (String) -> Unit, onWake: () -> Unit, onExact: () -> Unit) {
+                   onPrayer: (String) -> Unit, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit) {
     Scaffold(containerColor = Ink, contentColor = Paper, bottomBar = {
         Surface(color = Panel, tonalElevation = 2.dp) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp, vertical=8.dp),
@@ -63,9 +65,9 @@ fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Bo
                 Column(Modifier.widthIn(max=680.dp).fillMaxWidth().padding(horizontal=20.dp, vertical=18.dp),
                     verticalArrangement=Arrangement.spacedBy(18.dp)) {
                     when(tab) {
-                        "home" -> HomeContent(now, onPrayer)
+                        "home" -> HomeContent(now, onPrayer, onLocation)
                         "progress" -> ProgressContent(now)
-                        "settings" -> SettingsContent(canExact, onWake, onExact)
+                        "settings" -> SettingsContent(canExact, onWake, onExact, onLocation)
                     }
                 }
             }
@@ -74,13 +76,15 @@ fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Bo
 }
 
 @Composable
-private fun HomeContent(now: Date, onPrayer: (String) -> Unit) {
+private fun HomeContent(now: Date, onPrayer: (String) -> Unit, onLocation: () -> Unit) {
     val ctx = LocalContext.current
-    val next = PrayerRepository.next(now)
-    val prayers = PrayerRepository.today(now)
-    val dateKey = Store.dateKey(now)
+    var undo by remember { mutableStateOf<PrayerItem?>(null) }
+    val next = PrayerRepository.next(ctx, now)
+    val prayers = PrayerRepository.today(ctx, now)
+    val place = PlaceStore.current(ctx)
+    val dateKey = PrayerRepository.dateKey(ctx, now)
     val streak = Store.streak(ctx, now)
-    val date = remember(dateKey) { SimpleDateFormat("EEEE، d MMMM", Locale("ar")).format(now) }
+    val date = remember(dateKey, place.zoneId()) { SimpleDateFormat("EEEE، d MMMM", Locale("ar")).apply { timeZone=TimeZone.getTimeZone(place.zoneId().id) }.format(now) }
     Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
         Box(Modifier.size(52.dp).background(Color(0xFF20453C), RoundedCornerShape(17.dp))
             .border(1.dp, Color(0xFF477E68), RoundedCornerShape(17.dp)), contentAlignment=Alignment.Center) {
@@ -98,7 +102,15 @@ private fun HomeContent(now: Date, onPrayer: (String) -> Unit) {
             Text(streak.toString(), color=Gold, fontWeight=FontWeight.Bold, fontSize=16.sp)
         }
     }
-    NextPrayerCard(next.name, ((next.time.time-now.time)/1000).coerceAtLeast(0))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).clickable(onClick=onLocation)
+        .padding(horizontal=14.dp,vertical=10.dp), verticalAlignment=Alignment.CenterVertically) {
+        SilahGlyph("location", Mint, Modifier.size(21.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(place.name, Modifier.weight(1f), color=Paper, fontSize=14.sp)
+        Text("تغيير", color=Mint, fontSize=12.sp)
+    }
+    NextPrayerCard(next?.name ?: "تعذر حساب المواعيد", next?.let { ((it.time.time-now.time)/1000).coerceAtLeast(0) })
+    if (prayers.any { it.estimated }) Text("تقدير للمناطق القطبية. راجع التوقيت المحلي.", color=Gold, fontSize=13.sp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
         Text("مواعيد الصلاة", color=Paper, fontSize=21.sp, fontWeight=FontWeight.Bold)
         Text("اليوم", color=Mint, fontSize=13.sp, modifier=Modifier.background(Mint.copy(alpha=.11f), RoundedCornerShape(18.dp)).padding(horizontal=12.dp, vertical=5.dp))
@@ -106,7 +118,7 @@ private fun HomeContent(now: Date, onPrayer: (String) -> Unit) {
     Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
         prayers.forEach { prayer ->
             val done = prayer.isPrayer && Store.isPrayed(ctx, prayer.key, dateKey)
-            val upcoming = prayer.isPrayer && prayer.key == next.key && prayer.time.after(now)
+            val upcoming = prayer.isPrayer && prayer.key == next?.key && prayer.time.after(now)
             val color = prayerColors[prayer.key] ?: Mint
             val shape = RoundedCornerShape(18.dp)
             Row(Modifier.fillMaxWidth().clip(shape).background(if(upcoming) Color(0xFF1C3835) else Panel)
@@ -118,10 +130,10 @@ private fun HomeContent(now: Date, onPrayer: (String) -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(prayer.name, color=Paper, fontSize=17.sp, fontWeight=FontWeight.Bold)
-                    Text(SimpleDateFormat("hh:mm a", Locale("ar")).format(prayer.time), color=Muted, fontSize=13.sp)
+                    Text(SimpleDateFormat("hh:mm a", Locale("ar")).apply { timeZone=TimeZone.getTimeZone(place.zoneId().id) }.format(prayer.time), color=Muted, fontSize=13.sp)
                 }
                 when {
-                    done -> Box(Modifier.size(30.dp).background(Mint.copy(alpha=.16f), CircleShape), contentAlignment=Alignment.Center) {
+                    done -> Box(Modifier.size(36.dp).clip(CircleShape).background(Mint.copy(alpha=.16f)).clickable { undo=prayer }, contentAlignment=Alignment.Center) {
                         SilahGlyph("check", Mint, Modifier.size(18.dp))
                     }
                     upcoming -> Text("القادمة", color=Mint, fontSize=12.sp)
@@ -135,10 +147,17 @@ private fun HomeContent(now: Date, onPrayer: (String) -> Unit) {
             }
         }
     }
+    undo?.let { prayer ->
+        AlertDialog(onDismissRequest={undo=null},title={Text("تراجع عن تسجيل ${prayer.name}؟")},
+            confirmButton={TextButton(onClick={
+                Store.unmarkPrayed(ctx,prayer.key,dateKey); AlarmScheduler.scheduleNext(ctx); undo=null
+            }) { Text("تراجع") }},
+            dismissButton={TextButton(onClick={undo=null}) { Text("إلغاء") }})
+    }
 }
 
 @Composable
-private fun NextPrayerCard(name: String, seconds: Long) {
+private fun NextPrayerCard(name: String, seconds: Long?) {
     val shape = RoundedCornerShape(26.dp)
     Box(Modifier.fillMaxWidth().height(184.dp).clip(shape)
         .background(Brush.linearGradient(listOf(Color(0xFF205D50),Color(0xFF183C39),Color(0xFF152C32))))
@@ -152,7 +171,7 @@ private fun NextPrayerCard(name: String, seconds: Long) {
             }
             Spacer(Modifier.height(7.dp))
             Text(name, color=Paper, fontSize=24.sp, fontWeight=FontWeight.Bold)
-            Text("%02d:%02d:%02d".format(Locale.US,seconds/3600,(seconds%3600)/60,seconds%60),
+            Text(if (seconds == null) "--:--:--" else "%02d:%02d:%02d".format(Locale.US,seconds/3600,(seconds%3600)/60,seconds%60),
                 color=Paper, fontSize=29.sp, fontFamily=FontFamily.Monospace, fontWeight=FontWeight.Bold, maxLines=1)
         }
         Text("صلة • مواعيد الصلاة", color=Muted, fontSize=10.sp,
@@ -180,11 +199,11 @@ private fun ProgressContent(now: Date) {
     Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(20.dp)).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         for (offset in 0..6) {
-            val day = Calendar.getInstance().apply { time=now; add(Calendar.DAY_OF_YEAR,-offset) }.time
-            val key = Store.dateKey(day)
+            val day = PrayerRepository.localDate(ctx, now).minusDays(offset.toLong())
+            val key = day.toString()
             val count = PrayerRepository.keys.count { Store.isPrayed(ctx,it,key) }
             Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
-                Text(if(offset==0) "اليوم" else SimpleDateFormat("EEE",Locale("ar")).format(day),
+                Text(if(offset==0) "اليوم" else day.format(DateTimeFormatter.ofPattern("EEE",Locale("ar")) ),
                     color=Muted, fontSize=13.sp, modifier=Modifier.width(54.dp))
                 LinearProgressIndicator(progress={count/5f}, modifier=Modifier.weight(1f).height(8.dp)
                     .clip(CircleShape), color=Mint, trackColor=Line)
@@ -195,26 +214,3 @@ private fun ProgressContent(now: Date) {
     }
 }
 
-@Composable
-private fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit) {
-    Text("الإعدادات", color=Paper, fontSize=28.sp, fontWeight=FontWeight.ExtraBold)
-    Text("الأدوات", color=Muted, fontSize=15.sp)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).clickable(onClick=onWake).padding(16.dp),
-        verticalAlignment=Alignment.CenterVertically) {
-        SilahGlyph("alarm",Gold,Modifier.size(30.dp))
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text("منبّه الاستيقاظ",color=Paper,fontWeight=FontWeight.Bold,fontSize=17.sp)
-            Text("اختيار الوقت والصوت",color=Muted,fontSize=13.sp)
-        }
-    }
-    if(!canExact) Button(onClick=onExact, colors=ButtonDefaults.buttonColors(containerColor=Mint,contentColor=Ink)) {
-        Text("تفعيل التنبيهات الدقيقة")
-    }
-    Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(18.dp)).padding(18.dp)) {
-        Text("الموقع وطريقة الحساب",color=Paper,fontWeight=FontWeight.Bold,fontSize=17.sp)
-        Spacer(Modifier.height(6.dp))
-        Text("القاهرة · الطريقة المصرية",color=Muted,fontSize=14.sp)
-    }
-    Text("صلة · الإصدار 0.5",color=Muted,fontSize=12.sp)
-}

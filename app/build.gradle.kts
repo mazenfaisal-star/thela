@@ -10,8 +10,8 @@ android {
         applicationId = "com.silah.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5"
+        versionCode = 6
+        versionName = "0.6"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -30,5 +30,6 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
     implementation("com.google.mlkit:image-labeling:17.0.9")
+    testImplementation("junit:junit:4.13.2")
     implementation("com.batoulapps.adhan:adhan:1.2.1")
 }

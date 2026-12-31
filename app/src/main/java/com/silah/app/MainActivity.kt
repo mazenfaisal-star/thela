@@ -27,6 +27,29 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var cancelLocation: (() -> Unit)? = null
+    private val refreshLocation = object : Runnable {
+        override fun run() {
+            if (!PlaceStore.current(this@MainActivity).followDeviceZone || !LocationAccess.allowed(this@MainActivity)) {
+                handler.postDelayed(this, 15 * 60_000L)
+                return
+            }
+            cancelLocation?.invoke()
+            cancelLocation = LocationAccess.request(this@MainActivity) { place ->
+                if (place != null && PlaceStore.current(this@MainActivity).followDeviceZone) {
+                    val old = PlaceStore.current(this@MainActivity)
+                    val distance = FloatArray(1)
+                    android.location.Location.distanceBetween(old.latitude, old.longitude, place.latitude, place.longitude, distance)
+                    if (distance[0] > 2000 || old.country != place.country || old.zone != place.zone) {
+                        PlaceStore.save(this@MainActivity, place)
+                        AlarmScheduler.scheduleNext(this@MainActivity)
+                    }
+                }
+            }
+            handler.postDelayed(this, 15 * 60_000L)
+        }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Notifier.ensureChannel(this)
@@ -54,7 +77,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        AlarmScheduler.scheduleNext(this) // لو المستخدم لسه مفعّل صلاحية التنبيه الدقيق
+        AlarmScheduler.scheduleNext(this)
+        handler.post(refreshLocation)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(refreshLocation)
+        cancelLocation?.invoke()
+        cancelLocation = null
+        super.onPause()
     }
 }
 
@@ -63,7 +94,9 @@ fun SilahScreen() {
     val ctx = LocalContext.current
     var now by remember { mutableStateOf(Date()) }
     var tab by remember { mutableStateOf("home") }
+    var intro by remember { mutableStateOf(!PlaceStore.introSeen(ctx)) }
     var wakeSettings by remember { mutableStateOf(false) }
+    var locationSettings by remember { mutableStateOf(false) }
     var captureKey by remember { mutableStateOf<String?>(null) }
     var captureDate by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
@@ -80,9 +113,14 @@ fun SilahScreen() {
         androidx.activity.compose.BackHandler { captureKey = null }
         PrayerCameraScreen(onCancel = { captureKey = null }, onCaptured = {
             Store.markPrayed(ctx, selected, captureDate)
+            AlarmScheduler.scheduleNext(ctx)
             captureKey = null
             now = Date()
         })
+        return
+    }
+    if (locationSettings) {
+        LocationScreen(onBack = { locationSettings = false; now = Date() })
         return
     }
     if (wakeSettings) {
@@ -94,12 +132,24 @@ fun SilahScreen() {
     SilahDashboard(
         now = now, tab = tab, onTab = { tab = it },
         canExact = canExact,
-        onPrayer = { key -> captureDate = Store.dateKey(now); captureKey = key },
+        onPrayer = { key -> captureDate = PrayerRepository.dateKey(ctx, now); captureKey = key },
         onWake = { wakeSettings = true },
+        onLocation = { locationSettings = true },
         onExact = {
             if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
             )
         }
+    )
+    if (intro) AlertDialog(
+        onDismissRequest = { intro=false; PlaceStore.setIntroSeen(ctx) },
+        title = { Text("حدد موقعك") },
+        text = { Text("مواعيد الصلاة بتختلف حسب المكان. اختار موقعك تلقائيًا أو ابحث عن مدينتك.") },
+        confirmButton = { TextButton(onClick={
+            intro=false; PlaceStore.setIntroSeen(ctx); locationSettings=true
+        }) { Text("تحديد الموقع") } },
+        dismissButton = { TextButton(onClick={
+            intro=false; PlaceStore.setIntroSeen(ctx)
+        }) { Text("القاهرة مؤقتًا") } }
     )
 }
