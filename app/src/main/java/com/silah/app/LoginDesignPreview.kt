@@ -1,6 +1,5 @@
 package com.silah.app
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -25,8 +24,7 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginDesignPreview(onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
+fun LoginDesignPreview(onAuthenticated: () -> Unit) {
     val scope = rememberCoroutineScope()
     var isSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
@@ -40,7 +38,6 @@ fun LoginDesignPreview(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onBack) { Text("رجوع") }
         Box(
             Modifier.fillMaxWidth().height(172.dp)
                 .background(Brush.linearGradient(listOf(Color(0xFF205D50), Color(0xFF152C32))), RoundedCornerShape(24.dp))
@@ -98,6 +95,7 @@ fun LoginDesignPreview(onBack: () -> Unit) {
                                     }
                                     isError = false
                                     message = "تم تسجيل الدخول بنجاح."
+                                    onAuthenticated()
                                 }
                             } catch (e: Exception) {
                                 isError = true
