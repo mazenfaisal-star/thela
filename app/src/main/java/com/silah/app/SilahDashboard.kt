@@ -38,8 +38,7 @@ private val tabs = listOf(Triple("home","الرئيسية","home"), Triple("prog
 @Composable
 fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Boolean,
                    onPrayer: (String) -> Unit, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit,
-                   updateVersion: String?, onUpdate: () -> Unit, onCheckUpdate: () -> Unit, checkingUpdate: Boolean,
-                   onProfile: () -> Unit) {
+                   updateVersion: String?, onUpdate: () -> Unit, onCheckUpdate: () -> Unit, checkingUpdate: Boolean) {
     Scaffold(containerColor = Ink, contentColor = Paper, bottomBar = {
         Surface(color = Panel, tonalElevation = 2.dp) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp, vertical=8.dp),
@@ -67,9 +66,9 @@ fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Bo
                 Column(Modifier.widthIn(max=680.dp).fillMaxWidth().padding(horizontal=20.dp, vertical=18.dp),
                     verticalArrangement=Arrangement.spacedBy(18.dp)) {
                     when(tab) {
-                        "home" -> HomeContent(now, onPrayer, onLocation, updateVersion, onUpdate, onProfile)
+                        "home" -> HomeContent(now, onPrayer, onLocation, updateVersion, onUpdate)
                         "progress" -> ProgressContent(now)
-                        "settings" -> SettingsContent(canExact, onWake, onExact, onLocation, onCheckUpdate, checkingUpdate, onProfile)
+                        "settings" -> SettingsContent(canExact, onWake, onExact, onLocation, onCheckUpdate, checkingUpdate)
                     }
                 }
             }
@@ -78,7 +77,7 @@ fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Bo
 }
 
 @Composable
-private fun HomeContent(now: Date, onPrayer: (String) -> Unit, onLocation: () -> Unit, updateVersion: String?, onUpdate: () -> Unit, onProfile: () -> Unit) {
+private fun HomeContent(now: Date, onPrayer: (String) -> Unit, onLocation: () -> Unit, updateVersion: String?, onUpdate: () -> Unit) {
     val ctx = LocalContext.current
     var undo by remember { mutableStateOf<PrayerItem?>(null) }
     val next = PrayerRepository.next(ctx, now)
@@ -103,8 +102,6 @@ private fun HomeContent(now: Date, onPrayer: (String) -> Unit, onLocation: () ->
             Spacer(Modifier.width(5.dp))
             Text(streak.toString(), color=Gold, fontWeight=FontWeight.Bold, fontSize=16.sp)
         }
-        Spacer(Modifier.width(8.dp))
-        ProfileAvatar(ProfileStore.load(ctx),40.dp,Modifier.clip(CircleShape).clickable(onClick=onProfile))
     }
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).clickable(onClick=onLocation)
         .padding(horizontal=14.dp,vertical=10.dp), verticalAlignment=Alignment.CenterVertically) {
