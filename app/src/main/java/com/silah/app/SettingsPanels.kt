@@ -29,6 +29,7 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
     var offsets by remember { mutableStateOf(PlaceStore.offsets(ctx)) }
     var menu by remember { mutableStateOf(false) }
     var privacy by remember { mutableStateOf(false) }
+    var terms by remember { mutableStateOf(false) }
     var autoUpdate by remember { mutableStateOf(UpdateChecker.automatic(ctx)) }
     fun reschedule() { AlarmScheduler.scheduleNext(ctx) }
     Text("الإعدادات", color=Paper, fontSize=28.sp, fontWeight=FontWeight.ExtraBold)
@@ -97,11 +98,11 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
             Text(if(checkingUpdate) "جارٍ الفحص…" else "فحص الآن")
         }
     }
-    TextButton(onClick={privacy=true}) { Text("الخصوصية ومصادر البيانات") }
+    TextButton(onClick={privacy=true}) { Text("معلومات الخصوصية") }
+    TextButton(onClick={terms=true}) { Text("شروط الاستخدام") }
     Text("صلة · الإصدار 0.7.0",color=Muted,fontSize=12.sp)
-    if (privacy) AlertDialog(onDismissRequest={privacy=false},title={Text("الخصوصية ومصادر البيانات")},
-        text={Text("الموقع وسجل الصلاة محفوظان على الجهاز. يطلب التطبيق الموقع أثناء فتحه عند اختيار التحديد التلقائي. صور الكاميرا تُفحص في الذاكرة ولا يحفظها التطبيق أو يرفعها. فحص الصورة لا يثبت أداء الصلاة. بيانات المدن من GeoNames بترخيص CC BY، ومكتبة Adhan بترخيص MIT. عند فحص التحديثات يتصل التطبيق بـ GitHub، وقد يظهر له عنوان IP الخاص باتصالك.")},
-        confirmButton={TextButton(onClick={privacy=false}) { Text("تم") }})
+    if (privacy) PolicyDialog(privacy=true, onDismiss={privacy=false})
+    if (terms) PolicyDialog(privacy=false, onDismiss={terms=false})
 }
 
 @Composable
