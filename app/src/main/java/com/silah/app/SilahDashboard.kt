@@ -40,6 +40,7 @@ fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Bo
                    onPrayer: (String) -> Unit, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit,
                    updateVersion: String?, onUpdate: () -> Unit, onCheckUpdate: () -> Unit, checkingUpdate: Boolean,
                    onLoginPreview: () -> Unit) {
+    PrayerReminderCard(now)
     Scaffold(containerColor = Ink, contentColor = Paper, bottomBar = {
         Surface(color = Panel, tonalElevation = 2.dp) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp, vertical=8.dp),
