@@ -38,7 +38,8 @@ private val tabs = listOf(Triple("home","الرئيسية","home"), Triple("prog
 @Composable
 fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Boolean,
                    onPrayer: (String) -> Unit, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit,
-                   updateVersion: String?, onUpdate: () -> Unit, onCheckUpdate: () -> Unit, checkingUpdate: Boolean) {
+                   updateVersion: String?, onUpdate: () -> Unit, onCheckUpdate: () -> Unit, checkingUpdate: Boolean,
+                   onLoginPreview: () -> Unit) {
     Scaffold(containerColor = Ink, contentColor = Paper, bottomBar = {
         Surface(color = Panel, tonalElevation = 2.dp) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp, vertical=8.dp),
@@ -68,7 +69,7 @@ fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Bo
                     when(tab) {
                         "home" -> HomeContent(now, onPrayer, onLocation, updateVersion, onUpdate)
                         "progress" -> ProgressContent(now)
-                        "settings" -> SettingsContent(canExact, onWake, onExact, onLocation, onCheckUpdate, checkingUpdate)
+                        "settings" -> SettingsContent(canExact, onWake, onExact, onLocation, onCheckUpdate, checkingUpdate, onLoginPreview)
                     }
                 }
             }

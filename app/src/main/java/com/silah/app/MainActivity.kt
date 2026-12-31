@@ -117,6 +117,7 @@ fun SilahScreen() {
     var intro by remember { mutableStateOf(!PlaceStore.introSeen(ctx)) }
     var wakeSettings by remember { mutableStateOf(false) }
     var locationSettings by remember { mutableStateOf(false) }
+    var loginPreview by remember { mutableStateOf(false) }
     var captureKey by remember { mutableStateOf<String?>(null) }
     var captureDate by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
@@ -139,6 +140,10 @@ fun SilahScreen() {
         })
         return
     }
+    if (loginPreview) {
+        LoginDesignPreview(onBack={loginPreview=false})
+        return
+    }
     if (locationSettings) {
         LocationScreen(onBack = { locationSettings = false; now = Date() })
         return
@@ -155,6 +160,7 @@ fun SilahScreen() {
         onPrayer = { key -> captureDate = PrayerRepository.dateKey(ctx, now); captureKey = key },
         onWake = { wakeSettings = true },
         onLocation = { locationSettings = true },
+        onLoginPreview = { loginPreview = true },
         updateVersion = update, onUpdate = { UpdateChecker.open(ctx) },
         onCheckUpdate = { checkUpdate(true) }, checkingUpdate = checking,
         onExact = {

@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit,
-                    onCheckUpdate: () -> Unit, checkingUpdate: Boolean) {
+                    onCheckUpdate: () -> Unit, checkingUpdate: Boolean, onLoginPreview: () -> Unit) {
     val ctx = LocalContext.current
     var method by remember { mutableStateOf(PlaceStore.method(ctx)) }
     var hanafi by remember { mutableStateOf(PlaceStore.hanafi(ctx)) }
@@ -32,6 +32,7 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
     var autoUpdate by remember { mutableStateOf(UpdateChecker.automatic(ctx)) }
     fun reschedule() { AlarmScheduler.scheduleNext(ctx) }
     Text("الإعدادات", color=Paper, fontSize=28.sp, fontWeight=FontWeight.ExtraBold)
+    SettingsTile("brand", "معاينة شاشة الدخول", "تصميم فقط", onLoginPreview)
     SettingsTile("location", "الموقع والمواعيد", PlaceStore.current(ctx).name, onLocation)
     Text("حساب الصلاة", color=Mint, fontWeight=FontWeight.Bold, fontSize=18.sp)
     Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(18.dp)).padding(16.dp),
