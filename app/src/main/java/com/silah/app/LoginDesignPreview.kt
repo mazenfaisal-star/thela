@@ -83,8 +83,8 @@ fun LoginDesignPreview(onAuthenticated: () -> Unit) {
                             try {
                                 if (isSignUp) {
                                     SupabaseClient.instance.auth.signUpWith(Email) {
-                                        email = email.trim()
-                                        password = password
+                                        this.email = email.trim()
+                                        this.password = password
                                     }
                                     isError = false
                                     message = "تم إرسال طلب إنشاء الحساب. إذا كان تأكيد البريد مفعّلًا، راجع بريدك الإلكتروني."
