@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit,
-                    onCheckUpdate: () -> Unit, checkingUpdate: Boolean) {
+                    onCheckUpdate: () -> Unit, checkingUpdate: Boolean, onProfile: () -> Unit) {
     val ctx = LocalContext.current
     var method by remember { mutableStateOf(PlaceStore.method(ctx)) }
     var hanafi by remember { mutableStateOf(PlaceStore.hanafi(ctx)) }
@@ -32,6 +32,7 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
     var autoUpdate by remember { mutableStateOf(UpdateChecker.automatic(ctx)) }
     fun reschedule() { AlarmScheduler.scheduleNext(ctx) }
     Text("الإعدادات", color=Paper, fontSize=28.sp, fontWeight=FontWeight.ExtraBold)
+    SettingsTile("brand", "الملف الشخصي", ProfileStore.load(ctx).label, onProfile)
     SettingsTile("location", "الموقع والمواعيد", PlaceStore.current(ctx).name, onLocation)
     Text("حساب الصلاة", color=Mint, fontWeight=FontWeight.Bold, fontSize=18.sp)
     Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(18.dp)).padding(16.dp),
@@ -97,7 +98,7 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
         }
     }
     TextButton(onClick={privacy=true}) { Text("الخصوصية ومصادر البيانات") }
-    Text("صلة · الإصدار 0.7.0",color=Muted,fontSize=12.sp)
+    Text("صلة · الإصدار ${BuildConfig.VERSION_NAME}",color=Muted,fontSize=12.sp)
     if (privacy) AlertDialog(onDismissRequest={privacy=false},title={Text("الخصوصية ومصادر البيانات")},
         text={Text("الموقع وسجل الصلاة محفوظان على الجهاز. يطلب التطبيق الموقع أثناء فتحه عند اختيار التحديد التلقائي. صور الكاميرا تُفحص في الذاكرة ولا يحفظها التطبيق أو يرفعها. فحص الصورة لا يثبت أداء الصلاة. بيانات المدن من GeoNames بترخيص CC BY، ومكتبة Adhan بترخيص MIT. عند فحص التحديثات يتصل التطبيق بـ GitHub، وقد يظهر له عنوان IP الخاص باتصالك.")},
         confirmButton={TextButton(onClick={privacy=false}) { Text("تم") }})
