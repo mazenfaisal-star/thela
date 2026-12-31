@@ -14,6 +14,21 @@ import java.util.Calendar
 
 object WakeAlarm {
     private fun prefs(c: Context) = c.getSharedPreferences("wake_alarm", Context.MODE_PRIVATE)
+    fun prayerSoundEnabled(c: Context) = prefs(c).getBoolean("prayer_sound", false)
+    fun setPrayerSoundEnabled(c: Context, enabled: Boolean) {
+        prefs(c).edit().putBoolean("prayer_sound", enabled).apply()
+    }
+    fun startPrayerSound(c: Context, name: String): Boolean {
+        val i = Intent(c, WakeService::class.java).setAction("PRAYER").putExtra("name", name)
+        return try {
+            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
+            true
+        } catch (_: IllegalStateException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
     fun sound(c: Context): Uri = prefs(c).getString("sound", null)?.let { Uri.parse(it) }
         ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
     fun setSound(c: Context, uri: Uri) { prefs(c).edit().putString("sound", uri.toString()).apply() }
@@ -66,14 +81,17 @@ class WakeService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(
             NotificationChannel("wake", "منبه الاستيقاظ", NotificationManager.IMPORTANCE_HIGH))
-        val open = PendingIntent.getActivity(this, 2003, Intent(this, MainActivity::class.java).putExtra("wake_photo", true),
+        val prayerName = if (intent?.action == "PRAYER") intent.getStringExtra("name") else null
+        val openIntent = Intent(this, MainActivity::class.java)
+        if (prayerName == null) openIntent.putExtra("wake_photo", true)
+        val open = PendingIntent.getActivity(this, 2003, openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 2004,
             Intent(this, WakeService::class.java).setAction("STOP"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, "wake")
             .setSmallIcon(R.drawable.ic_stat_silah)
-            .setContentTitle("صلة — وقت الاستيقاظ")
+            .setContentTitle(if (prayerName != null) "صلة — صلاة $prayerName" else "صلة — وقت الاستيقاظ")
             .setContentText("اضغط لإيقاف المنبه")
             .setContentIntent(open).setOngoing(true)
             .addAction(0, "إيقاف", stop).build()
@@ -85,7 +103,7 @@ class WakeService : Service() {
             if (Build.VERSION.SDK_INT >= 28) ringtone?.isLooping = true
             ringtone?.play()
             handler.removeCallbacks(timeout)
-            handler.postDelayed(timeout, 5 * 60_000L)
+            handler.postDelayed(timeout, if (prayerName != null) 60_000L else 5 * 60_000L)
         } catch (_: Exception) { }
         return START_NOT_STICKY
     }
