@@ -24,6 +24,7 @@ class PrayerEngineTest {
         val place = Place("Cairo","EG",30.0444,31.2357,"Africa/Cairo")
         val base = PrayerEngine.calculate(day,place)
         val changed = PrayerEngine.calculate(day,place,hanafi=true,offsets=mapOf("fajr" to 5))
+        assertEquals(base.first().time,PrayerEngine.calculate(day,place).first().time)
         assertEquals(300000L,changed.first().time.time-base.first().time.time)
         assertTrue(changed.first { it.key=="asr" }.time.after(base.first { it.key=="asr" }.time))
     }

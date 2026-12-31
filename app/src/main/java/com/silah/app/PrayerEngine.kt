@@ -69,7 +69,7 @@ object PrayerEngine {
             calculateAt(if (place.latitude < 0) -48.5 else 48.5)
         } ?: return emptyList()
         fun adjusted(key: String, date: Date) =
-            Date(date.time + (offsets[key] ?: 0).coerceIn(-30, 30) * 60_000L)
+            Date(Math.floorDiv(date.time, 60_000L) * 60_000L + (offsets[key] ?: 0).coerceIn(-30, 30) * 60_000L)
         return listOf(
             PrayerItem("fajr", "الفجر", adjusted("fajr", t.fajr), estimated=estimated),
             PrayerItem("sunrise", "الشروق", adjusted("sunrise", t.sunrise), false, estimated),
