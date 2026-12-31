@@ -31,6 +31,7 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
     var privacy by remember { mutableStateOf(false) }
     var terms by remember { mutableStateOf(false) }
     var inAppReminder by remember { mutableStateOf(InAppReminder.enabled(ctx)) }
+    var prayerSound by remember { mutableStateOf(WakeAlarm.prayerSoundEnabled(ctx)) }
     var autoUpdate by remember { mutableStateOf(UpdateChecker.automatic(ctx)) }
     fun reschedule() { AlarmScheduler.scheduleNext(ctx) }
     Text("الإعدادات", color=Paper, fontSize=28.sp, fontWeight=FontWeight.ExtraBold)
@@ -79,6 +80,10 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
             inAppReminder=it; InAppReminder.setEnabled(ctx,it)
         }
         Text("يظهر تذكير قابل للإغلاق أثناء فتح صلة فقط.", color=Muted, fontSize=12.sp)
+        SettingSwitch("صوت الصلاة عند إطفاء الشاشة", prayerSound) {
+            prayerSound=it; WakeAlarm.setPrayerSoundEnabled(ctx,it)
+        }
+        Text("اختياري. عند دخول وقت الصلاة والشاشة غير تفاعلية، يحاول صلة تشغيل صوت المنبّه لمدة دقيقة. لا يحدد التطبيق إن كنت نائمًا. يتطلب تفعيل تذكيرات الصلاة.", color=Muted, fontSize=12.sp)
         SettingSwitch("تذكيرات الصلاة", notifications) {
             notifications=it; PlaceStore.setNotifications(ctx,it); reschedule()
         }
