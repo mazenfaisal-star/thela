@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
 
@@ -85,8 +86,8 @@ fun LoginDesignPreview(onBack: () -> Unit) {
                             try {
                                 if (isSignUp) {
                                     SupabaseClient.instance.auth.signUpWith(Email) {
-                                        this.email = email.trim()
-                                        this.password = password
+                                        email = email.trim()
+                                        password = password
                                     }
                                     isError = false
                                     message = "تم إرسال طلب إنشاء الحساب. إذا كان تأكيد البريد مفعّلًا، راجع بريدك الإلكتروني."
