@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -92,6 +93,25 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun SilahScreen() {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var update by remember { mutableStateOf<String?>(null) }
+    var updateMessage by remember { mutableStateOf<String?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    fun checkUpdate(manual: Boolean) {
+        if (checking) return
+        checking = true
+        scope.launch {
+            val result = UpdateChecker.check(ctx, force=manual)
+            checking = false
+            if (result.success) update = result.version
+            if (manual) updateMessage = when {
+                !result.success -> "تعذر فحص التحديثات. تحقق من الاتصال وحاول لاحقًا."
+                result.version != null -> "الإصدار ${result.version} متاح للتنزيل."
+                else -> "عندك أحدث إصدار منشور."
+            }
+        }
+    }
+    LaunchedEffect(Unit) { if (UpdateChecker.automatic(ctx)) checkUpdate(false) }
     var now by remember { mutableStateOf(Date()) }
     var tab by remember { mutableStateOf("home") }
     var intro by remember { mutableStateOf(!PlaceStore.introSeen(ctx)) }
@@ -135,6 +155,8 @@ fun SilahScreen() {
         onPrayer = { key -> captureDate = PrayerRepository.dateKey(ctx, now); captureKey = key },
         onWake = { wakeSettings = true },
         onLocation = { locationSettings = true },
+        updateVersion = update, onUpdate = { UpdateChecker.open(ctx) },
+        onCheckUpdate = { checkUpdate(true) }, checkingUpdate = checking,
         onExact = {
             if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
@@ -152,4 +174,14 @@ fun SilahScreen() {
             intro=false; PlaceStore.setIntroSeen(ctx)
         }) { Text("القاهرة مؤقتًا") } }
     )
+    updateMessage?.let { message ->
+        AlertDialog(onDismissRequest={updateMessage=null}, title={Text("تحديثات صلة")}, text={Text(message)},
+            confirmButton={
+                TextButton(onClick={
+                    if (update != null) UpdateChecker.open(ctx)
+                    updateMessage=null
+                }) { Text(if (update != null) "صفحة التحميل" else "تم") }
+            },
+            dismissButton={ if (update != null) TextButton(onClick={updateMessage=null}) { Text("لاحقًا") } })
+    }
 }

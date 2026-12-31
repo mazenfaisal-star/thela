@@ -18,7 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit) {
+fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit,
+                    onCheckUpdate: () -> Unit, checkingUpdate: Boolean) {
     val ctx = LocalContext.current
     var method by remember { mutableStateOf(PlaceStore.method(ctx)) }
     var hanafi by remember { mutableStateOf(PlaceStore.hanafi(ctx)) }
@@ -28,6 +29,7 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
     var offsets by remember { mutableStateOf(PlaceStore.offsets(ctx)) }
     var menu by remember { mutableStateOf(false) }
     var privacy by remember { mutableStateOf(false) }
+    var autoUpdate by remember { mutableStateOf(UpdateChecker.automatic(ctx)) }
     fun reschedule() { AlarmScheduler.scheduleNext(ctx) }
     Text("الإعدادات", color=Paper, fontSize=28.sp, fontWeight=FontWeight.ExtraBold)
     SettingsTile("location", "الموقع والمواعيد", PlaceStore.current(ctx).name, onLocation)
@@ -83,10 +85,21 @@ fun SettingsContent(canExact: Boolean, onWake: () -> Unit, onExact: () -> Unit, 
         if (!canExact) Button(onClick=onExact) { Text("تفعيل التنبيهات الدقيقة") }
     }
     SettingsTile("alarm", "منبّه الاستيقاظ", "اختيار الوقت والصوت", onWake)
+    Text("تحديثات التطبيق", color=Mint, fontWeight=FontWeight.Bold, fontSize=18.sp)
+    Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(18.dp)).padding(16.dp),
+        verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        SettingSwitch("فحص التحديثات تلقائيًا",autoUpdate) {
+            autoUpdate=it; UpdateChecker.setAutomatic(ctx,it)
+        }
+        Text("يُفحص آخر إصدار على GitHub عند فتح التطبيق، مرة كل ٢٤ ساعة كحد أقصى.", color=Muted,fontSize=12.sp)
+        OutlinedButton(onClick=onCheckUpdate,enabled=!checkingUpdate) {
+            Text(if(checkingUpdate) "جارٍ الفحص…" else "فحص الآن")
+        }
+    }
     TextButton(onClick={privacy=true}) { Text("الخصوصية ومصادر البيانات") }
-    Text("صلة · الإصدار 0.6",color=Muted,fontSize=12.sp)
+    Text("صلة · الإصدار 0.7.0",color=Muted,fontSize=12.sp)
     if (privacy) AlertDialog(onDismissRequest={privacy=false},title={Text("الخصوصية ومصادر البيانات")},
-        text={Text("الموقع وسجل الصلاة محفوظان على الجهاز. يطلب التطبيق الموقع أثناء فتحه عند اختيار التحديد التلقائي. صور الكاميرا تُفحص في الذاكرة ولا يحفظها التطبيق أو يرفعها. فحص الصورة لا يثبت أداء الصلاة. بيانات المدن من GeoNames بترخيص CC BY، ومكتبة Adhan بترخيص MIT.")},
+        text={Text("الموقع وسجل الصلاة محفوظان على الجهاز. يطلب التطبيق الموقع أثناء فتحه عند اختيار التحديد التلقائي. صور الكاميرا تُفحص في الذاكرة ولا يحفظها التطبيق أو يرفعها. فحص الصورة لا يثبت أداء الصلاة. بيانات المدن من GeoNames بترخيص CC BY، ومكتبة Adhan بترخيص MIT. عند فحص التحديثات يتصل التطبيق بـ GitHub، وقد يظهر له عنوان IP الخاص باتصالك.")},
         confirmButton={TextButton(onClick={privacy=false}) { Text("تم") }})
 }
 

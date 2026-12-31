@@ -31,6 +31,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: silah-debug-apk
@@ -41,6 +42,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cp apk/app-debug.apk Silah.apk
-          if ! gh release view v0.6.0 >/dev/null 2>&1; then
-            gh release create v0.6.0 Silah.apk --target "$GITHUB_SHA" --title "Silah 0.6.0 — نسخة تجريبية" --notes "نسخة Android تجريبية مع تحديد الموقع ومواعيد الصلاة." --prerelease
+          VERSION="$(awk -F '"' '/versionName =/ {print $2; exit}' app/build.gradle.kts)"
+          test -n "$VERSION"
+          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release create "v$VERSION" Silah.apk --target "$GITHUB_SHA" --title "Silah $VERSION" --notes "تحديث صلة لتحديد الموقع ومواعيد الصلاة وتنبيهات التحديث."
           fi

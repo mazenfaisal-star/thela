@@ -37,7 +37,8 @@ private val tabs = listOf(Triple("home","الرئيسية","home"), Triple("prog
 
 @Composable
 fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Boolean,
-                   onPrayer: (String) -> Unit, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit) {
+                   onPrayer: (String) -> Unit, onWake: () -> Unit, onExact: () -> Unit, onLocation: () -> Unit,
+                   updateVersion: String?, onUpdate: () -> Unit, onCheckUpdate: () -> Unit, checkingUpdate: Boolean) {
     Scaffold(containerColor = Ink, contentColor = Paper, bottomBar = {
         Surface(color = Panel, tonalElevation = 2.dp) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp, vertical=8.dp),
@@ -65,9 +66,9 @@ fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Bo
                 Column(Modifier.widthIn(max=680.dp).fillMaxWidth().padding(horizontal=20.dp, vertical=18.dp),
                     verticalArrangement=Arrangement.spacedBy(18.dp)) {
                     when(tab) {
-                        "home" -> HomeContent(now, onPrayer, onLocation)
+                        "home" -> HomeContent(now, onPrayer, onLocation, updateVersion, onUpdate)
                         "progress" -> ProgressContent(now)
-                        "settings" -> SettingsContent(canExact, onWake, onExact, onLocation)
+                        "settings" -> SettingsContent(canExact, onWake, onExact, onLocation, onCheckUpdate, checkingUpdate)
                     }
                 }
             }
@@ -76,7 +77,7 @@ fun SilahDashboard(now: Date, tab: String, onTab: (String) -> Unit, canExact: Bo
 }
 
 @Composable
-private fun HomeContent(now: Date, onPrayer: (String) -> Unit, onLocation: () -> Unit) {
+private fun HomeContent(now: Date, onPrayer: (String) -> Unit, onLocation: () -> Unit, updateVersion: String?, onUpdate: () -> Unit) {
     val ctx = LocalContext.current
     var undo by remember { mutableStateOf<PrayerItem?>(null) }
     val next = PrayerRepository.next(ctx, now)
@@ -108,6 +109,13 @@ private fun HomeContent(now: Date, onPrayer: (String) -> Unit, onLocation: () ->
         Spacer(Modifier.width(8.dp))
         Text(place.name, Modifier.weight(1f), color=Paper, fontSize=14.sp)
         Text("تغيير", color=Mint, fontSize=12.sp)
+    }
+    if (updateVersion != null) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF23483D),RoundedCornerShape(16.dp)).padding(14.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            Text("تحديث ${updateVersion} متاح",Modifier.weight(1f),color=Mint,fontWeight=FontWeight.Bold)
+            TextButton(onClick=onUpdate) { Text("عرض التحديث") }
+        }
     }
     NextPrayerCard(next?.name ?: "تعذر حساب المواعيد", next?.let { ((it.time.time-now.time)/1000).coerceAtLeast(0) })
     if (prayers.any { it.estimated }) Text("تقدير للمناطق القطبية. راجع التوقيت المحلي.", color=Gold, fontSize=13.sp)
